@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="从 Scioto 河上空起飞，用第一人称视角自由探索俄亥俄州哥伦布。">
+  <meta name="theme-color" content="#101816">
+  <title>Columbus Flight · 城市飞行</title>
+  <link rel="stylesheet" href="./assets/Cesium/Widgets/widgets.css">
+  <link rel="stylesheet" href="./style.css">
+  <script>window.CESIUM_BASE_URL = new URL("./assets/Cesium/", document.baseURI).href;</script>
+  <script defer src="./assets/Cesium/Cesium.js"></script>
+  <script type="module" src="./flight.js"></script>
+</head>
+<body>
+  <main id="simulator" aria-label="Columbus 城市飞行">
+    <div id="cover"></div>
+    <div id="globe" aria-label="Columbus 航拍地图"></div>
+    <div class="shade" aria-hidden="true"></div>
+    <div id="speed-lines" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✧</span>
+        <div><strong>COLUMBUS FLIGHT</strong><span>OHIO, UNITED STATES</span></div>
+      </div>
+      <div class="top-actions">
+        <span id="mode" class="mode" role="status"><i></i><span>地图加载中</span></span>
+        <button id="map-button" class="top-button" type="button"><span aria-hidden="true">◇</span> <span>地图模式</span></button>
+        <button id="fullscreen" class="top-button fullscreen" type="button" aria-label="进入全屏" title="全屏">⛶</button>
+      </div>
+    </header>
+
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow"><span></span> OHIO AIRSPACE</p>
+      <h1 id="title">Columbus<span>.</span></h1>
+      <p class="intro-copy">从 Scioto 河畔飞上天际，自由探索这座城市。</p>
+      <button id="launch" class="launch" type="button" disabled><span class="launch-symbol" aria-hidden="true">⟐</span><span>开始飞行</span></button>
+      <p id="load-note" class="load-note" aria-live="polite">正在准备飞行地图…</p>
+    </section>
+
+    <nav class="landmarks" aria-label="地标">
+      <div class="panel-heading"><span>地标</span><span>LANDMARKS</span></div>
+      <div id="destinations"></div>
+    </nav>
+
+    <div id="markers" aria-hidden="true"></div>
+
+    <div class="sight" aria-hidden="true"><span></span><b></b><span></span></div>
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <div class="controls glass">
+      <div class="panel-heading"><span>飞行操作</span><button id="reset" type="button" title="返回起点"><span aria-hidden="true">↺</span> 复位</button></div>
+      <div class="keyboard">
+        <div><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>移动</span></div>
+        <div><span class="keys"><kbd>SPACE</kbd><kbd>Q</kbd></span><span>升高 / 下降</span></div>
+        <div><span class="keys"><kbd>SHIFT</kbd></span><span>加速</span></div>
+        <div><span class="keys"><kbd>拖动鼠标</kbd></span><span>转向</span></div>
+      </div>
+      <div class="touch-controls" aria-label="触屏飞行操作">
+        <button type="button" data-hold="KeyW">前进</button><button type="button" data-hold="Space">上升</button><button type="button" data-hold="ShiftLeft">加速</button>
+        <button type="button" data-hold="KeyA">左移</button><button type="button" data-hold="KeyS">后退</button><button type="button" data-hold="KeyD">右移</button>
+        <button type="button" data-hold="KeyQ">下降</button><span>拖动地图转向</span>
+      </div>
+    </div>
+
+    <section class="telemetry glass" aria-label="飞行仪表">
+      <div><span class="readout-label">速度 / SPEED</span><div><output id="speed">0</output> <small>km/h</small></div></div>
+      <div><span class="readout-label">高度 / ALT</span><div><output id="altitude">465</output> <small>m</small></div></div>
+      <div><span class="readout-label">航向 / HDG</span><div><output id="heading">070°</output> <small id="cardinal">E</small></div></div>
+    </section>
+
+    <figure id="minimap" class="minimap glass" aria-label="城市小地图">
+      <figcaption class="panel-heading"><span>航图</span><span><b>▲</b> N</span></figcaption>
+      <div class="mini-map-frame">
+        <img src="./assets/ohio-overview.webp" alt="">
+        <div class="mini-grid"></div>
+        <div id="mini-position"></div>
+      </div>
+      <div class="mini-footer"><span id="coordinates">39.955°N · 83.021°W</span><span>CMH</span></div>
+    </figure>
+    <footer id="attribution" aria-label="地图来源">
+      <span id="local-credit"><a href="https://gis1.oit.ohio.gov/geodatadownload/" target="_blank" rel="noopener">Ohio OSIP 航拍</a> · <a href="https://gis.franklincountyohio.gov/hosting/rest/services/BaseMap/Reference_Data/FeatureServer/1" target="_blank" rel="noopener">Franklin County 建筑</a></span>
+      <a id="cover-credit" href="https://commons.wikimedia.org/wiki/File:Columbus_from_the_air.jpg" target="_blank" rel="noopener">航拍照片 · MemeGod27 / CC0</a>
+      <div id="cesium-credits"></div>
+    </footer>
+
+    <dialog id="map-settings" aria-labelledby="settings-title">
+      <form id="map-form">
+        <div class="settings-header">
+          <h2 id="settings-title">地图模式</h2>
+          <button id="close-settings" type="button" aria-label="关闭">×</button>
+        </div>
+        <button type="button" id="aerial" class="choice">
+          <strong>航拍 + 3D 建筑</strong><span>Ohio 航拍与 Franklin County 建筑轮廓，直接可飞。</span>
+        </button>
+        <div class="photoreal">
+          <label for="google-key">Google 实景 3D</label>
+          <p>使用摄影测量网格显示建筑、树木和地形。需要启用 Map Tiles API 并绑定结算账号。</p>
+          <input id="google-key" type="password" autocomplete="off" spellcheck="false" placeholder="输入 Google Maps 浏览器 API Key" aria-describedby="settings-message">
+          <button id="load-photoreal" type="submit" class="launch">加载实景地图</button>
+          <p id="settings-message" role="status"></p>
+        </div>
+      </form>
+    </dialog>
+    <noscript><p class="no-script">请开启 JavaScript 后体验飞行。</p></noscript>
+  </main>
+</body>
+</html>
